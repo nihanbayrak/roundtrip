@@ -1,8 +1,20 @@
 {
   "bundleId": "com.example.yourapp",
+  "appName": "Your App",
   "credentials": "~/.appstoreconnect/yourapp.json",
   "appRoot": ".",
-  "sourceDirs": ["app", "src"],
+  "sourceDirs": [
+    "app",
+    "src"
+  ],
   "stateDir": ".roundtrip",
-  "casesDir": "cases"
+  "casesDir": "cases",
+  "notify": {
+    "on": [
+      "product-decision",
+      "ask-human",
+      "quarantine"
+    ],
+    "telegram": "~/.config/roundtrip/telegram.json"
+  }
 }

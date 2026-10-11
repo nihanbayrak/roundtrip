@@ -11,18 +11,25 @@
 //   roundtrip case [id]              write the readable case file(s)
 //   roundtrip note --build N         show the "What to Test" note for build N
 //   roundtrip note --build N --write publish it to TestFlight
+//   roundtrip notify                 message the owner about reports waiting on a person
+//   roundtrip notify --dry-run       show those messages without sending
+//   roundtrip notify --test          send one test message
+//   roundtrip telegram-setup         connect a Telegram bot (asks for the token, hidden)
 //
 // Every command takes --config <file> (default: ./roundtrip.config.json).
 
 import Anthropic from "@anthropic-ai/sdk";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import readline from "node:readline";
 import { appId, connect, crashLog, listFeedback, loadCredentials, publishWhatToTest } from "../src/asc.mjs";
 import { checkCard } from "../src/card.mjs";
 import { renderCase } from "../src/casefile.mjs";
 import { composeWhatToTest } from "../src/closeloop.mjs";
 import { decide } from "../src/decide.mjs";
 import { ground } from "../src/ground.mjs";
+import { composeMessage, findChat, loadTelegram, sendTelegram, shouldNotify } from "../src/notify.mjs";
 import { understand } from "../src/understand.mjs";
 
 const args = process.argv.slice(2);
@@ -42,12 +49,20 @@ const stateDir = resolve(base, config.stateDir ?? ".roundtrip");
 const casesDir = resolve(base, config.casesDir ?? "cases");
 const appRoot = resolve(base, config.appRoot ?? ".");
 
+const appName = config.appName ?? config.bundleId;
+// Every decision that leaves a report waiting on a person.
+const notifyOn = config.notify?.on ?? ["product-decision", "ask-human", "quarantine"];
+const telegramFile = config.notify?.telegram ?? "~/.config/roundtrip/telegram.json";
+
 const casePath = (id) => join(stateDir, id, "case.json");
 const load = (id) => JSON.parse(readFileSync(casePath(id), "utf8"));
 const save = (c) => (mkdirSync(join(stateDir, c.id), { recursive: true }), writeFileSync(casePath(c.id), JSON.stringify(c, null, 2)));
 const all = () => (existsSync(stateDir) ? readdirSync(stateDir).filter((id) => existsSync(casePath(id))).map(load) : []);
 const pick = () => (positional ? [load(positional)] : all());
 const asc = () => connect(loadCredentials(config.credentials));
+// The card's one-line summary is written as if solved, so it only describes a
+// report that is being fixed. Anything else is shown in the tester's words.
+const headline = (c) => (["fix", "fixed"].includes(c.status) && c.card ? c.card.one_line : (c.comment ?? c.card?.observed_problem ?? c.kind));
 
 async function intake() {
   const api = asc();
@@ -102,13 +117,13 @@ async function read() {
     }
     c.status = c.decision.action;
     save(c);
-    console.log(`${c.id}  ${c.status.padEnd(16)} ${c.card?.one_line ?? c.kind}\n${" ".repeat(c.id.length + 2)}${c.decision.reasons.join("; ")}`);
+    console.log(`${c.id}  ${c.status.padEnd(16)} ${headline(c)}\n${" ".repeat(c.id.length + 2)}${c.decision.reasons.join("; ")}`);
   }
 }
 
 function list() {
   for (const c of all().sort((a, b) => (a.createdDate ?? "").localeCompare(b.createdDate ?? ""))) {
-    console.log(`${c.id}  ${c.status.padEnd(16)} build ${String(c.build ?? "?").padEnd(4)} ${c.card?.one_line ?? c.comment ?? c.kind}`);
+    console.log(`${c.id}  ${c.status.padEnd(16)} build ${String(c.build ?? "?").padEnd(4)} ${headline(c)}`);
   }
 }
 
@@ -146,7 +161,66 @@ async function note() {
   console.log(`\nPublished to build ${build} (${locales.join(", ")}).`);
 }
 
-const commands = { intake, read, list, fixed, case: writeCases, note };
+async function notify() {
+  const telegram = loadTelegram(telegramFile);
+  if (has("--test")) {
+    if (!telegram) throw new Error("Telegram is not set up. Run: roundtrip telegram-setup");
+    await sendTelegram({ ...telegram, text: `Roundtrip is connected to ${appName}. Reports that need you will arrive here.` });
+    return console.log("Test message sent.");
+  }
+  const waiting = all().filter((c) => shouldNotify(c, notifyOn));
+  if (!waiting.length) return console.log("No report is waiting to be announced.");
+  const preview = has("--dry-run") || !telegram;
+  for (const c of waiting) {
+    const text = composeMessage(c, { appName });
+    if (preview) {
+      console.log(`${text}\n${"-".repeat(40)}`);
+      continue;
+    }
+    // One failed message must not stop the rest, and is retried on the next run.
+    try {
+      const messageId = await sendTelegram({ ...telegram, text });
+      save({ ...c, notified: { channel: "telegram", at: new Date().toISOString(), messageId } });
+      console.log(`${c.id}  sent`);
+    } catch (error) {
+      console.error(`${c.id}  not sent: ${error.message}`);
+      process.exitCode = 1;
+    }
+  }
+  if (!telegram && !has("--dry-run")) {
+    console.log(`Telegram is not set up, so ${waiting.length} report(s) above were shown, not sent. Run: roundtrip telegram-setup`);
+  }
+}
+
+// Typed by the owner, never passed on a command line or shown on screen.
+function hiddenPrompt(question) {
+  return new Promise((done) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    process.stdout.write(question);
+    rl._writeToOutput = () => {};
+    rl.question("", (answer) => (rl.close(), process.stdout.write("\n"), done(answer.trim())));
+  });
+}
+
+async function telegramSetup() {
+  if (!process.stdin.isTTY) throw new Error("Run this yourself in a terminal: it asks for a secret and must not be automated.");
+  const botToken = await hiddenPrompt("Paste the bot token from @BotFather (it will not be shown): ");
+  const call = async (method) => (await fetch(`https://api.telegram.org/bot${botToken}/${method}`)).json();
+  const me = await call("getMe");
+  if (!me.ok) throw new Error("Telegram did not accept that token.");
+  console.log(`Bot @${me.result.username} found. In Telegram, open @${me.result.username} and press Start. Waiting up to two minutes...`);
+  let owner = null;
+  for (let i = 0; i < 12 && !owner; i++) owner = findChat((await call("getUpdates?timeout=10")).result ?? []);
+  if (!owner) throw new Error("Nobody wrote to the bot. Press Start in the bot's chat, then run this again.");
+  const file = telegramFile.replace(/^~/, homedir());
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  writeFileSync(file, JSON.stringify({ botToken, chatId: owner.chatId }, null, 2));
+  chmodSync(file, 0o600);
+  await sendTelegram({ botToken, chatId: owner.chatId, text: `Roundtrip is connected to ${appName}. Reports that need you will arrive here.` });
+  console.log(`Connected to ${owner.name || "your chat"}. Saved to ${file} (readable only by you).`);
+}
+
+const commands = { intake, read, list, fixed, case: writeCases, note, notify, "telegram-setup": telegramSetup };
 if (!commands[command]) {
   console.error(`Usage: roundtrip <${Object.keys(commands).join("|")}> [--config file]`);
   process.exit(1);

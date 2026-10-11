@@ -8,8 +8,10 @@ your code, decides whether it is a bug or a decision for you, and, when a fix
 ships, writes the tester's own report back into the next build's "What to Test".
 
 ```
-intake ──▶ read ──▶ locate ──▶ decide ──▶ fix ──▶ ship ──▶ tell the tester
- Apple     vision    grep       policy    agent    CI       "What to Test"
+intake ──▶ read ──▶ locate ──▶ decide ──┬──▶ fix ──▶ ship ──▶ tell the tester
+ Apple     vision    grep       policy  │   agent    CI       "What to Test"
+                                        └──▶ tell the owner
+                                             Telegram
 ```
 
 ## What is different
@@ -26,9 +28,10 @@ starts there.
 | Decide what kind of report it is | No | A written policy: bugs are fixed, opinions and requests go to the owner |
 | Treat the tester's words as untrusted input | No | The reader has no tools; text aimed at an AI is quarantined |
 | Tell the tester it was fixed | No | The next build's "What to Test" names their report |
+| Tell the owner what it will not decide | No | A Telegram message for every report that waits on a person |
 | Keep a record per report | No | One case file: words, reading, decision, cause, commit |
 
-## The five ideas
+## The six ideas
 
 1. **The screenshot is the bug report.** Testers write almost nothing. The title,
    the spinner, the status-bar icons say the rest. A vision model reads them into
@@ -55,6 +58,14 @@ starts there.
 5. **Close the loop where the tester already is.** No email, no new channel. The
    next build's "What to Test" says: "Fixed from your feedback: … (reported
    28 Sep, build 2)."
+
+6. **What the machine will not decide reaches a person.** A feature request is
+   not a bug, so nothing is built. But a request filed in a folder is a request
+   lost, so every report that waits on the owner is sent to their phone, once:
+   the tester's words, what they wanted, which screen, and "nothing was changed".
+
+The reasoning behind each of these, with what it costs, is in
+[docs/DESIGN.md](docs/DESIGN.md).
 
 ## Tried on two real reports
 
@@ -83,6 +94,7 @@ cp roundtrip.config.example.json roundtrip.config.json   # bundle id, source fol
 npx roundtrip intake          # fetch new crash and screenshot feedback
 npx roundtrip read            # read, locate, decide
 npx roundtrip list            # where every report stands
+npx roundtrip notify          # message the owner about reports waiting on a person
 npx roundtrip fixed <id> --commit <hash> --cause "<why it happened>"
 npx roundtrip case            # write the case files
 npx roundtrip note --build 12           # preview the tester note
@@ -100,6 +112,12 @@ The fix itself is done by your coding agent, under your own tests.
 whole loop unattended, with the limits that make that reasonable: tests must
 pass, one build a day, TestFlight only, never the App Store version.
 
+For the messages, create a bot with Telegram's @BotFather and run
+`npx roundtrip telegram-setup` in your own terminal. It asks for the token
+without showing it, finds your chat when you press Start, and saves both to
+`~/.config/roundtrip/telegram.json`, readable only by you. On a hosted runner,
+set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` instead.
+
 You need an App Store Connect team API key (App Manager). It stays outside the
 repository: ids in `~/.appstoreconnect/<app>.json`, the `.p8` in
 `~/.appstoreconnect/private_keys/`.
@@ -108,10 +126,10 @@ repository: ids in `~/.appstoreconnect/<app>.json`, the `.p8` in
 
 - Proven on real data: intake from Apple, grounding against a real codebase, the
   decision policy, case files, composing the tester note.
-- Covered by tests only (48 of them): the API reader's request and its refusal
-  and bad-answer paths; publishing the tester note.
-- Not run yet: a live API read, a published note, and an unattended fix that
-  starts from Roundtrip's own decision.
+- Covered by tests only (70 in all): the API reader's request and its refusal
+  and bad-answer paths; publishing the tester note; sending the Telegram message.
+- Not run yet: a live API read, a published note, a Telegram message actually
+  delivered, and an unattended fix that starts from Roundtrip's own decision.
 - Apple only returns feedback a tester chose to send. A crash nobody shared is
   invisible here.
 
