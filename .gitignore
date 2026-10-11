@@ -1,0 +1,6 @@
+node_modules/
+cases/*.jpg
+cases/*.png
+.env
+*.p8
+work/

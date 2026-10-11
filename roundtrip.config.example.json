@@ -1,0 +1,8 @@
+{
+  "bundleId": "com.example.yourapp",
+  "credentials": "~/.appstoreconnect/yourapp.json",
+  "appRoot": ".",
+  "sourceDirs": ["app", "src"],
+  "stateDir": ".roundtrip",
+  "casesDir": "cases"
+}

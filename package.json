@@ -1,0 +1,21 @@
+{
+  "name": "roundtrip",
+  "version": "0.1.0",
+  "description": "A TestFlight report goes in, a fixed build comes back, and the tester is told.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "roundtrip": "bin/roundtrip.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.133.0",
+    "zod": "^4.6.5"
+  }
+}

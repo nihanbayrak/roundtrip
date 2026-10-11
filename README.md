@@ -1,0 +1,120 @@
+# Roundtrip
+
+A TestFlight report goes in. A fixed build comes back, and the tester is told.
+
+Beta testers send a screenshot and four words: "It doesn't work." Roundtrip reads
+the screenshot, works out what the tester was trying to do, finds that screen in
+your code, decides whether it is a bug or a decision for you, and, when a fix
+ships, writes the tester's own report back into the next build's "What to Test".
+
+```
+intake ──▶ read ──▶ locate ──▶ decide ──▶ fix ──▶ ship ──▶ tell the tester
+ Apple     vision    grep       policy    agent    CI       "What to Test"
+```
+
+## What is different
+
+Tools that read TestFlight feedback already exist: command-line clients, MCP
+servers, agent skills. The ones I looked at stop at "here is the list". Roundtrip
+starts there.
+
+| | Existing tools | Roundtrip |
+|---|---|---|
+| Fetch crashes and screenshots | Yes | Yes |
+| Read the screenshot to learn what the tester meant | No | A vision model fills a fixed report card |
+| Check the reading against your code | No | On-screen text is searched for in the source; no match, no trust |
+| Decide what kind of report it is | No | A written policy: bugs are fixed, opinions and requests go to the owner |
+| Treat the tester's words as untrusted input | No | The reader has no tools; text aimed at an AI is quarantined |
+| Tell the tester it was fixed | No | The next build's "What to Test" names their report |
+| Keep a record per report | No | One case file: words, reading, decision, cause, commit |
+
+## The five ideas
+
+1. **The screenshot is the bug report.** Testers write almost nothing. The title,
+   the spinner, the status-bar icons say the rest. A vision model reads them into
+   a report card with a fixed shape: screen, goal, problem, kind, evidence,
+   confidence.
+
+2. **A reading has to be grounded.** The card lists text it read off the screen.
+   Roundtrip searches your source for those strings. The file holding most of
+   them is the screen the tester was on, and a card that matches nothing is not
+   acted on.
+
+3. **Not every report is a bug.** A plain function decides: a proven bug on a
+   located screen is fixed; a design opinion or feature request is the owner's
+   decision; anything unclear goes to a person. The rule is forty lines you can
+   read, not a model's mood.
+
+4. **A stranger's text must not steer an agent that can ship.** A comment box is
+   a way for anyone with your beta link to type at your coding agent. So the
+   step that reads the comment can do nothing but fill in the card, the card's
+   shape is enforced, and a report that tries to instruct an AI is quarantined.
+   This lowers the risk; it does not remove it, which is why fixes still pass
+   your own tests before anything is built.
+
+5. **Close the loop where the tester already is.** No email, no new channel. The
+   next build's "What to Test" says: "Fixed from your feedback: … (reported
+   28 Sep, build 2)."
+
+## Tried on two real reports
+
+Both were sent from TestFlight on 28 September 2026 for the iPhone app
+Conscious Eyes. The full case files are in
+[examples/conscious-eyes](examples/conscious-eyes).
+
+| Tester wrote | Roundtrip read | Located | Decided |
+|---|---|---|---|
+| "It doesn't work" | Trip plan stuck on "Looking up shops around you..." | `app/shop-plan.tsx` | Fix (bug, medium confidence) |
+| "I don't think there is egg and yogurt at dm" | A drugstore listed first for yogurt, milk and eggs | `app/shop-plan.tsx` | Fix (wrong data, high confidence) |
+
+How to read this honestly: these two reports had already been fixed, 3 hours
+35 minutes after they were sent, in sessions with a person in the loop. Roundtrip
+was run on them afterwards as a backtest. It named `app/shop-plan.tsx` from the
+screenshots alone, and that is the screen file the real fix changed most. The
+first run got this wrong: it pointed at five files, because it took the first
+file containing each string. Ranking files by how much of the screenshot they
+hold fixed it, and that case is now a test.
+
+## Use it
+
+```bash
+npm install
+cp roundtrip.config.example.json roundtrip.config.json   # bundle id, source folders, key location
+npx roundtrip intake          # fetch new crash and screenshot feedback
+npx roundtrip read            # read, locate, decide
+npx roundtrip list            # where every report stands
+npx roundtrip fixed <id> --commit <hash> --cause "<why it happened>"
+npx roundtrip case            # write the case files
+npx roundtrip note --build 12           # preview the tester note
+npx roundtrip note --build 12 --write   # publish it to TestFlight
+```
+
+`read` has two readers, and both pass the same gate:
+
+- **API**: set `ANTHROPIC_API_KEY`; Claude reads the screenshots.
+- **Agent**: `roundtrip read <id> --card card.json`, where a coding agent that
+  looked at the screenshot wrote the card. No API key.
+
+The fix itself is done by your coding agent, under your own tests.
+[workflows/claude-code.md](workflows/claude-code.md) is a prompt for running the
+whole loop unattended, with the limits that make that reasonable: tests must
+pass, one build a day, TestFlight only, never the App Store version.
+
+You need an App Store Connect team API key (App Manager). It stays outside the
+repository: ids in `~/.appstoreconnect/<app>.json`, the `.p8` in
+`~/.appstoreconnect/private_keys/`.
+
+## What is proven and what is not
+
+- Proven on real data: intake from Apple, grounding against a real codebase, the
+  decision policy, case files, composing the tester note.
+- Covered by tests only (48 of them): the API reader's request and its refusal
+  and bad-answer paths; publishing the tester note.
+- Not run yet: a live API read, a published note, and an unattended fix that
+  starts from Roundtrip's own decision.
+- Apple only returns feedback a tester chose to send. A crash nobody shared is
+  invisible here.
+
+## License
+
+MIT
