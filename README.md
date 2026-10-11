@@ -42,7 +42,7 @@ starts there.
 
 3. **Not every report is a bug.** A plain function decides: a proven bug on a
    located screen is fixed; a design opinion or feature request is the owner's
-   decision; anything unclear goes to a person. The rule is forty lines you can
+   decision; anything unclear goes to a person. The rule is about thirty lines you can
    read, not a model's mood.
 
 4. **A stranger's text must not steer an agent that can ship.** A comment box is
