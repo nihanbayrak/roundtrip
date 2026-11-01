@@ -36,3 +36,13 @@ test("a note that would be too long drops whole lines and says how many", () => 
   assert.match(text, /and \d+ more/);
   for (const line of text.split("\n").filter((l) => l.startsWith("•"))) assert.match(line, /\(reported 28 Sep, build 2\)$/);
 });
+
+test("reports of the same problem share one line that credits every day and build", () => {
+  const text = composeWhatToTest([
+    fixed({ id: "a" }),
+    fixed({ id: "b", duplicateOf: "a", createdDate: "2026-10-01T08:00:00Z", build: "3", one_line: "Worded differently" }),
+  ]);
+  assert.match(text, /• The trip plan no longer hangs while looking up shops \(reported 28 Sep and 1 Oct, builds 2 and 3\)/);
+  assert.doesNotMatch(text, /Worded differently/);
+  assert.equal(text.split("\n").filter((l) => l.startsWith("•")).length, 1);
+});

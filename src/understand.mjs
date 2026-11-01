@@ -4,6 +4,7 @@
 // answer that must fit the card's schema.
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ReportCard } from "./card.mjs";
+import { describe } from "./signals.mjs";
 
 const SYSTEM = `You read beta-tester feedback for an iPhone app: one or more screenshots, and a comment the tester may have typed.
 
@@ -16,7 +17,7 @@ Rules:
 
 const mediaType = (bytes) => (bytes[0] === 0x89 && bytes[1] === 0x50 ? "image/png" : "image/jpeg");
 
-export async function understand({ images, comment, device, os }, { client, model = "claude-opus-5-5" }) {
+export async function understand({ images, comment, device, os, state }, { client, model = "claude-opus-5-5" }) {
   // The closing tag is ours alone: a comment cannot end its own data block.
   const safeComment = (comment ?? "").replaceAll(/<\/?tester_comment>/gi, "");
   const response = await client.messages.parse({
@@ -34,7 +35,8 @@ export async function understand({ images, comment, device, os }, { client, mode
           })),
           {
             type: "text",
-            text: `Device: ${device ?? "unknown"}, iOS ${os ?? "unknown"}\n<tester_comment>\n${safeComment}\n</tester_comment>`,
+            // Apple reports the device line; only the comment is the tester's own words.
+            text: `Device: ${device ?? "unknown"}, iOS ${os ?? "unknown"}${state && describe(state) ? `; ${describe(state)}` : ""}\n<tester_comment>\n${safeComment}\n</tester_comment>`,
           },
         ],
       },

@@ -4,6 +4,7 @@ import { createPrivateKey, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { DEVICE_FIELDS, deviceState } from "./signals.mjs";
 
 const API = "https://api.appstoreconnect.apple.com";
 const b64url = (v) => Buffer.from(v).toString("base64url");
@@ -46,11 +47,14 @@ export async function appId(asc, bundleId) {
   return id;
 }
 
+// Ask for exactly the fields kept, so the tester's name and email never arrive.
+const FIELDS = ["createdDate", "comment", "deviceModel", "osVersion", "screenshots", "build", ...DEVICE_FIELDS].join(",");
+
 /** Everything under TestFlight > Feedback: crashes first, then screenshots, newest first within each. */
 export async function listFeedback(asc, app) {
   const items = [];
   for (const [kind, resource] of [["crash", "betaFeedbackCrashSubmissions"], ["screenshot", "betaFeedbackScreenshotSubmissions"]]) {
-    let next = `/v1/apps/${app}/${resource}?sort=-createdDate&limit=50&include=build&fields[builds]=version`;
+    let next = `/v1/apps/${app}/${resource}?sort=-createdDate&limit=50&include=build&fields[builds]=version&fields[${resource}]=${FIELDS}`;
     while (next) {
       const page = await asc.get(next);
       const buildNumber = Object.fromEntries((page?.included ?? []).filter((i) => i.type === "builds").map((b) => [b.id, b.attributes?.version]));
@@ -65,6 +69,7 @@ export async function listFeedback(asc, app) {
           os: a.osVersion ?? null,
           comment: a.comment ?? null,
           screenshotUrls: (a.screenshots ?? []).map((s) => s.url).filter(Boolean),
+          state: deviceState(a),
         });
       }
       next = page?.links?.next ?? null;

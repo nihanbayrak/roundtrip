@@ -1,3 +1,5 @@
+import { describe, hints } from "./signals.mjs";
+
 // One readable page per report: what the tester sent, how it was read, what
 // was decided and why, and what came of it.
 
@@ -15,6 +17,8 @@ export function renderCase(c) {
   out.push(`# ${card?.one_line ?? `TestFlight ${c.kind} report`}`, "");
   out.push(`- Report: \`${c.id}\` (${c.kind})`);
   out.push(`- Sent: ${c.createdDate?.slice(0, 10) ?? "unknown"}, build ${c.build ?? "unknown"}, ${c.device ?? "unknown device"}, iOS ${c.os ?? "unknown"}`);
+  if (c.state && describe(c.state)) out.push(`- Device: ${describe(c.state)}`);
+  if (c.duplicateOf) out.push(`- Same problem as: \`${c.duplicateOf}\``);
   out.push("", "## What the tester wrote", "");
   out.push(c.comment ? c.comment.split("\n").map((l) => `> ${l}`).join("\n") : "_No comment._");
 
@@ -25,6 +29,10 @@ export function renderCase(c) {
     out.push(`- What went wrong: ${card.observed_problem}`);
     out.push(`- Expected: ${card.expected}`);
     out.push(`- Kind: ${card.kind.replaceAll("_", " ")} · evidence: ${card.evidence.replaceAll("_", " ")} · confidence: ${card.confidence}`);
+  }
+  const worth = hints(c.state);
+  if (worth.length) {
+    out.push("", "## Worth knowing about the device", "", ...worth.map((h) => `- ${h}`), "", "_Hints from the device's state, not a diagnosis._");
   }
   if (c.grounding) {
     out.push("", "## Where it is in the code", "");

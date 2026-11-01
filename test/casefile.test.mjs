@@ -49,3 +49,19 @@ test("the file the screen lives in is named when one stands out", () => {
   const md = renderCase({ ...base, grounding: { ...base.grounding, screenFile: "app/shop-plan.tsx" } });
   assert.match(md, /Screen file: `app\/shop-plan\.tsx`/);
 });
+
+test("the device's state and its hints are on the page, marked as hints", () => {
+  const page = renderCase({
+    id: "S9", kind: "screenshot", createdDate: "2026-09-28T12:18:02Z", build: "2", device: "iPhone18_1", os: "26.7",
+    comment: "slow", state: { connectionType: "CELLULAR", batteryPercentage: 11 },
+  });
+  assert.match(page, /- Device: CELLULAR, battery 11%/);
+  assert.match(page, /## Worth knowing about the device/);
+  assert.match(page, /Battery at 11%/);
+  assert.match(page, /not a diagnosis/);
+});
+
+test("a duplicate names the report it repeats", () => {
+  const page = renderCase({ id: "S10", kind: "screenshot", createdDate: "2026-09-29T08:00:00Z", duplicateOf: "S9" });
+  assert.match(page, /Same problem as: `S9`/);
+});

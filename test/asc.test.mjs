@@ -22,7 +22,12 @@ test("screenshot feedback becomes one item with its build number, comment and im
       data: [
         {
           id: "S1",
-          attributes: { createdDate: "2026-09-28T12:18:02Z", comment: "It doesn’t work", deviceModel: "iPhone18_1", osVersion: "26.7", screenshots: [{ url: "https://apple.example/1.jpg" }] },
+          attributes: {
+            createdDate: "2026-09-28T12:18:02Z", comment: "It doesn’t work", deviceModel: "iPhone18_1", osVersion: "26.7",
+            screenshots: [{ url: "https://apple.example/1.jpg" }],
+            batteryPercentage: 14, connectionType: "WIFI",
+            email: "tester@example.com", firstName: "Ada", lastName: "Lovelace",
+          },
           relationships: { build: { data: { id: "B9" } } },
         },
       ],
@@ -30,7 +35,11 @@ test("screenshot feedback becomes one item with its build number, comment and im
     },
   });
   assert.deepEqual(await listFeedback(asc, "APP"), [
-    { id: "S1", kind: "screenshot", createdDate: "2026-09-28T12:18:02Z", build: "2", device: "iPhone18_1", os: "26.7", comment: "It doesn’t work", screenshotUrls: ["https://apple.example/1.jpg"] },
+    {
+      id: "S1", kind: "screenshot", createdDate: "2026-09-28T12:18:02Z", build: "2", device: "iPhone18_1", os: "26.7",
+      comment: "It doesn’t work", screenshotUrls: ["https://apple.example/1.jpg"],
+      state: { batteryPercentage: 14, connectionType: "WIFI" },
+    },
   ]);
 });
 
