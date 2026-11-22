@@ -1,0 +1,36 @@
+@startuml Use Cases Overview
+left to right direction
+
+actor "App Owner" as owner
+actor "Coding Agent" as agent
+actor "App Store Connect" as asc
+actor "Claude API" as claude
+actor "Telegram" as telegram
+actor "GitHub" as github
+
+rectangle "Roundtrip" {
+    usecase "UC-001\nTake In Tester Feedback" as UC001
+    usecase "UC-002\nTriage A Report" as UC002
+    usecase "UC-003\nRecord A Fix" as UC003
+    usecase "UC-004\nReview Cases" as UC004
+    usecase "UC-005\nTell Testers What Was Fixed" as UC005
+    usecase "UC-006\nAlert The Owner" as UC006
+    usecase "UC-007\nFile A Case As An Issue" as UC007
+}
+
+owner --> UC001
+owner --> UC002
+owner --> UC003
+owner --> UC004
+owner --> UC005
+owner --> UC006
+owner --> UC007
+agent --> UC002
+agent --> UC003
+UC001 --> asc
+UC002 --> claude
+UC005 --> asc
+UC006 --> telegram
+UC007 --> github
+
+@enduml

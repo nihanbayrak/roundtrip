@@ -48,13 +48,14 @@ export async function appId(asc, bundleId) {
 }
 
 // Ask for exactly the fields kept, so the tester's name and email never arrive.
-const FIELDS = ["createdDate", "comment", "deviceModel", "osVersion", "screenshots", "build", ...DEVICE_FIELDS].join(",");
+// Crash submissions have no `screenshots` field; asking for it is a 400.
+const fieldsFor = (kind) => ["createdDate", "comment", "deviceModel", "osVersion", ...(kind === "screenshot" ? ["screenshots"] : []), "build", ...DEVICE_FIELDS].join(",");
 
 /** Everything under TestFlight > Feedback: crashes first, then screenshots, newest first within each. */
 export async function listFeedback(asc, app) {
   const items = [];
   for (const [kind, resource] of [["crash", "betaFeedbackCrashSubmissions"], ["screenshot", "betaFeedbackScreenshotSubmissions"]]) {
-    let next = `/v1/apps/${app}/${resource}?sort=-createdDate&limit=50&include=build&fields[builds]=version&fields[${resource}]=${FIELDS}`;
+    let next = `/v1/apps/${app}/${resource}?sort=-createdDate&limit=50&include=build&fields[builds]=version&fields[${resource}]=${fieldsFor(kind)}`;
     while (next) {
       const page = await asc.get(next);
       const buildNumber = Object.fromEntries((page?.included ?? []).filter((i) => i.type === "builds").map((b) => [b.id, b.attributes?.version]));
