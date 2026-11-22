@@ -1,6 +1,9 @@
 # Roundtrip
 
-A TestFlight report goes in. A fixed build comes back, and the tester is told.
+[![test](https://github.com/nihanbayrak/roundtrip/actions/workflows/test.yml/badge.svg)](https://github.com/nihanbayrak/roundtrip/actions/workflows/test.yml)
+![license: MIT](https://img.shields.io/badge/license-MIT-0B3B2E)
+
+![Roundtrip: a TestFlight report goes in, a fixed build comes back, and the tester is told](docs/social-preview.png)
 
 Beta testers send a screenshot and four words: "It doesn't work." Roundtrip reads
 the screenshot, works out what the tester was trying to do, finds that screen in
@@ -14,22 +17,23 @@ intake ──▶ read ──▶ locate ──▶ decide ──┬──▶ fix �
                                              Telegram
 ```
 
-## What is different
+## The decision before the fix
 
-Tools that read TestFlight feedback already exist: command-line clients, MCP
-servers, agent skills. The ones I looked at stop at "here is the list". Roundtrip
-starts there.
+Letting an agent fix bug reports is no longer new. Expo documents
+[triaging a bug report with an AI agent](https://docs.expo.dev/agentic-workflows/bug-triage/),
+and [testflight-feedback-fix](https://github.com/nicejungle/testflight-feedback-fix)
+runs TestFlight feedback through an AI fix to a deployed build. Roundtrip's
+weight is on the step before any code changes: should this report be acted on
+at all, and by whom?
 
-| | Existing tools | Roundtrip |
-|---|---|---|
-| Fetch crashes and screenshots | Yes | Yes |
-| Read the screenshot to learn what the tester meant | No | A vision model fills a fixed report card |
-| Check the reading against your code | No | On-screen text is searched for in the source; no match, no trust |
-| Decide what kind of report it is | No | A written policy: bugs are fixed, opinions and requests go to the owner |
-| Treat the tester's words as untrusted input | No | The reader has no tools; text aimed at an AI is quarantined |
-| Tell the tester it was fixed | No | The next build's "What to Test" names their report |
-| Tell the owner what it will not decide | No | A Telegram message for every report that waits on a person |
-| Keep a record per report | No | One case file: words, reading, decision, cause, commit |
+| Question | How Roundtrip answers it |
+|---|---|
+| What did the tester mean? | A vision model fills a fixed report card from the screenshot |
+| Is that reading real? | On-screen text is searched for in your source; no match, no trust |
+| Engineering's call, or the product owner's? | A written ~30-line policy: proven bugs are fixed, opinions and requests go to the owner |
+| Can the tester's text steer the agent? | The reader has no tools; text aimed at an AI is quarantined |
+| Was the tester told? | The next build's "What to Test" names their report |
+| What is on record? | One case file per report: words, reading, decision, cause, commit |
 
 ## The six ideas
 
@@ -70,7 +74,7 @@ The reasoning behind each of these, with what it costs, is in
 ## Tried on two real reports
 
 Both were sent from TestFlight on 28 September 2026 for the iPhone app
-Conscious Eyes. The full case files are in
+Conscious Eyes, by me, testing my own app. The full case files are in
 [examples/conscious-eyes](examples/conscious-eyes).
 
 | Tester wrote | Roundtrip read | Located | Decided |
@@ -126,7 +130,7 @@ repository: ids in `~/.appstoreconnect/<app>.json`, the `.p8` in
 
 - Proven on real data: intake from Apple, grounding against a real codebase, the
   decision policy, case files, composing the tester note.
-- Covered by tests only (70 in all): the API reader's request and its refusal
+- Covered by tests only (94 tests in all): the API reader's request and its refusal
   and bad-answer paths; publishing the tester note; sending the Telegram message.
 - Not run yet: a live API read, a published note, a Telegram message actually
   delivered, and an unattended fix that starts from Roundtrip's own decision.
