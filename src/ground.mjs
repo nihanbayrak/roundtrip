@@ -9,7 +9,7 @@ const SOURCE = /\.(tsx?|jsx?|mjs|swift|kt|dart|vue|svelte|json|strings|xml)$/;
 // Shorter than this and a match proves nothing: "Back", "Milk", "OK".
 const MIN_LENGTH = 8;
 
-const normalize = (s) =>
+export const normalize = (s) =>
   s
     .toLowerCase()
     .replaceAll("…", "...")
