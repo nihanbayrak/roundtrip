@@ -1,0 +1,7 @@
+{
+  "comment": "What your tester wrote, word for word",
+  "app": "../../path/to/your/app",
+  "dirs": ["app", "src"],
+  "build": "41",
+  "currentBuild": "43"
+}

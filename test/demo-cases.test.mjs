@@ -55,3 +55,8 @@ test("every case has a screenshot, and every highlighted box is text the card re
     }
   }
 });
+
+test("the your-case template names every field the demo reads", () => {
+  const spec = JSON.parse(readFileSync(new URL("../examples/your-case/case.example.json", import.meta.url), "utf8"));
+  for (const k of ["comment", "app", "dirs"]) assert.ok(k in spec, k);
+});

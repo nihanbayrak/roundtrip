@@ -17,6 +17,24 @@ intake ──▶ read ──▶ locate ──▶ decide ──┬──▶ fix �
                                              Telegram
 ```
 
+## Try it in 30 seconds
+
+```bash
+git clone https://github.com/nihanbayrak/roundtrip && cd roundtrip
+npm install
+npm run demo
+```
+
+No Apple account, no API key, no config. Three reports from a fictional app go
+through Roundtrip's real pipeline and end three different ways: a bug that is
+fixed, a feature request that goes to the product owner, and a report from an
+old build whose screen has changed since, so a person checks the current build
+before anyone investigates code the tester never ran.
+
+![The demo: a report from build 41, whose screen changed before build 43, goes to a person](docs/demo-report.png)
+
+Then try a report from your own app: [examples/your-case](examples/your-case).
+
 ## The decision before the fix
 
 Letting an agent fix bug reports is no longer new. Expo documents
@@ -136,6 +154,37 @@ repository: ids in `~/.appstoreconnect/<app>.json`, the `.p8` in
   delivered, and an unattended fix that starts from Roundtrip's own decision.
 - Apple only returns feedback a tester chose to send. A crash nobody shared is
   invisible here.
+
+## Roadmap
+
+Ideas, not promises. The next step is whichever one a real team asks for.
+
+- **Build-aware `read`.** The demo already grounds a report at the commit the tester
+  ran; next is wiring `builds.json` from CI into the real `read` command.
+- **Explainable duplicates.** Show why two reports were grouped, weigh symptom, build
+  and expected behaviour alongside shared screen text, and let a maintainer split a
+  wrong group.
+- **A small triage benchmark.** Twenty synthetic or consented cases (two bugs on one
+  screen, one bug in two languages, an old-build report, a feature request, an
+  unreadable screenshot), scoring screen matching, routing, wrong merges and how
+  often it rightly asks for help.
+- **One fresh report all the way through**, published as a timeline of what the tool
+  did and what a person did.
+- **A reproduction assistant**: suggested steps with the unknowns marked, device and
+  network hints carried over, handed to a simulator workflow.
+- **A product manager's beta inbox**: bugs, confusing UX, requests, wrong data and
+  praise, grouped by what testers were trying to do.
+- **A release report**: what broke in this beta, which fixes are in the next build,
+  what came back.
+- **Data-heavy and AI apps**: trace a questionable recommendation to stale data, a
+  ranking error or misleading copy.
+- **Multilingual testing**: match German or Turkish screenshot text through
+  localisation keys to source files.
+- **A clarifying question** when the evidence is thin, drafted for the team to send.
+- **Local-first**: local OCR, an optional local vision reader, redaction before
+  anything leaves the machine.
+- **GitHub-native**: a reusable Action, issue templates, and a PR check linking a fix
+  to its report and test.
 
 ## License
 
