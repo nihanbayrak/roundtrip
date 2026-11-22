@@ -18,10 +18,10 @@
 //   roundtrip notify --test          send one test message
 //   roundtrip telegram-setup         connect a Telegram bot (asks for the token, hidden)
 //   roundtrip issue <id> --repo owner/name [--label x] [--dry-run]   file the case as a GitHub issue (gh CLI)
+//   roundtrip demo [--case <folder>] [--no-open]   three fictional reports, offline, no config or keys
 //
 // Every command takes --config <file> (default: ./roundtrip.config.json).
 
-import Anthropic from "@anthropic-ai/sdk";
 import { execFileSync } from "node:child_process";
 import { z } from "zod";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -44,6 +44,18 @@ const command = args[0];
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const has = (name) => args.includes(name);
 const positional = args.slice(1).find((a, i, rest) => !a.startsWith("--") && !rest[i - 1]?.startsWith("--"));
+
+// The demo needs no config, no key and no Apple account, so it runs before any of that is checked.
+if (command === "demo") {
+  const { runDemo } = await import("../src/demo.mjs");
+  const { path, entries } = runDemo({ caseDir: flag("--case"), outDir: resolve("work/demo") });
+  console.log(`${entries.length} report(s): ${entries.map((e) => e.decision.action).join(", ")}\n${path}`);
+  if (!has("--no-open")) {
+    const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
+    try { execFileSync(opener, [path], { stdio: "ignore" }); } catch { /* the path is printed above */ }
+  }
+  process.exit(0);
+}
 
 const configPath = resolve(flag("--config") ?? "roundtrip.config.json");
 if (!existsSync(configPath)) {
@@ -110,7 +122,8 @@ async function readScreenshots(c, client) {
 
 async function read() {
   if (flag("--card") && !positional) throw new Error("--card needs the id of the one report it describes.");
-  const client = flag("--card") ? null : new Anthropic();
+  // Loaded only when Claude reads the screenshots, so other commands need no SDK at startup.
+  const client = flag("--card") ? null : new (await import("@anthropic-ai/sdk")).default();
   for (const c of pick().filter((c) => positional || c.status === "new")) {
     if (c.kind === "crash") {
       c.decision = decide({ kind: "crash", hasLog: c.files.includes("crash.log") });

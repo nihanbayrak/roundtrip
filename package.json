@@ -8,7 +8,8 @@
     "roundtrip": "bin/roundtrip.mjs"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "demo": "node bin/roundtrip.mjs demo"
   },
   "engines": {
     "node": ">=20"
