@@ -1,6 +1,6 @@
 # The trip plan now finishes looking up shops instead of spinning
 
-- Report: `AHMxqDsH0dN9XSKtvGXW7AY` (screenshot)
+- Report: screenshot feedback (Apple report ID removed)
 - Sent: 2026-09-28, build 2, iPhone18_1, iOS 26.7
 
 ## What the tester wrote

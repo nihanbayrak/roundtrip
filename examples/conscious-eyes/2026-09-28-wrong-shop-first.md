@@ -1,6 +1,6 @@
 # The trip plan only sends you to shops that sell what is on your list
 
-- Report: `AMZE2hHSCSCmABAFzkvSslo` (screenshot)
+- Report: screenshot feedback (Apple report ID removed)
 - Sent: 2026-09-28, build 2, iPhone18_1, iOS 26.7
 
 ## What the tester wrote
