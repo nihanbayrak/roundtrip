@@ -1,0 +1,17 @@
+{
+  "screen": "Your pantry",
+  "visible_text": [
+    "Your pantry",
+    "Syncing your pantry…",
+    "Expiring soon",
+    "Everything else"
+  ],
+  "tester_goal": "See what is in the pantry and what expires soon.",
+  "observed_problem": "The status line says \"Syncing your pantry…\" with a spinner, and the lists below are empty.",
+  "expected": "The pantry items, with the ones expiring soon at the top.",
+  "kind": "bug",
+  "evidence": "screenshot_shows_it",
+  "confidence": "high",
+  "addressed_to_ai": false,
+  "one_line": "Your pantry finishes syncing instead of spinning forever."
+}

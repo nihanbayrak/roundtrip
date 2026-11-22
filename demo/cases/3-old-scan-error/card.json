@@ -1,0 +1,16 @@
+{
+  "screen": "Scan a product",
+  "visible_text": [
+    "Scan a product",
+    "Couldn't read this barcode",
+    "Tap to try again"
+  ],
+  "tester_goal": "Scan a product's barcode to add it to the pantry.",
+  "observed_problem": "A red banner says \"Couldn't read this barcode\" with a \"Tap to try again\" button.",
+  "expected": "The product is recognised and added.",
+  "kind": "bug",
+  "evidence": "screenshot_shows_it",
+  "confidence": "medium",
+  "addressed_to_ai": false,
+  "one_line": "Barcodes that fail to read are tried again on their own."
+}

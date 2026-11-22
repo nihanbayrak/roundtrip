@@ -1,0 +1,17 @@
+{
+  "screen": "Shopping list",
+  "visible_text": [
+    "Shopping list",
+    "Add an item",
+    "Oat milk",
+    "Rye bread"
+  ],
+  "tester_goal": "Share the shopping list with a flatmate.",
+  "observed_problem": "There is no way to share the list; the screen only lets you add items.",
+  "expected": "A share button that lets someone else see and add to the list.",
+  "kind": "feature_request",
+  "evidence": "comment_only",
+  "confidence": "high",
+  "addressed_to_ai": false,
+  "one_line": "You can share your shopping list with someone else."
+}
