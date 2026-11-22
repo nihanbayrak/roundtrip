@@ -1,0 +1,23 @@
+[
+  {
+    "text": "Scan a product",
+    "x": 60,
+    "y": 210,
+    "w": 656,
+    "h": 114
+  },
+  {
+    "text": "Couldn't read this barcode",
+    "x": 96,
+    "y": 1741,
+    "w": 604,
+    "h": 54
+  },
+  {
+    "text": "Tap to try again",
+    "x": 414,
+    "y": 1928,
+    "w": 352,
+    "h": 54
+  }
+]

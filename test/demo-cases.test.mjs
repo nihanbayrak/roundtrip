@@ -42,3 +42,16 @@ test("case 3: the screen the tester saw exists at build 41 and has changed by bu
 test("every case is labelled fictional", () => {
   for (const d of readdirSync(CASES)) assert.match(read(d, "report.json").device, /fictional/i);
 });
+
+test("every case has a screenshot, and every highlighted box is text the card read", () => {
+  for (const d of readdirSync(CASES)) {
+    assert.ok(existsSync(join(CASES, d, "screenshot.png")), d);
+    const card = read(d, "card.json");
+    const boxes = read(d, "boxes.json");
+    assert.ok(boxes.length > 0, d);
+    for (const b of boxes) {
+      assert.ok(card.visible_text.includes(b.text), `${d}: ${b.text}`);
+      for (const k of ["x", "y", "w", "h"]) assert.equal(typeof b[k], "number");
+    }
+  }
+});
