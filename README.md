@@ -27,7 +27,7 @@ npm run demo
 
 No Apple account, no API key, no config. Three reports from a fictional app go
 through Roundtrip's real pipeline and end three different ways: a bug that is
-fixed, a feature request that goes to the product owner, and a report from an
+sent for a fix, a feature request that goes to the product owner, and a report from an
 old build whose screen has changed since, so a person checks the current build
 before anyone investigates code the tester never ran.
 

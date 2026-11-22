@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runDemo } from "../src/demo.mjs";
@@ -60,4 +60,65 @@ test("a fresh clone with no config runs the demo", () => {
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test("the demo works when the user's git signs commits and runs hooks", () => {
+  const dir = out();
+  const cfg = join(dir, "gitconfig");
+  writeFileSync(cfg, "[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[core]\n\thooksPath = /nonexistent-hooks\n");
+  const before = process.env.GIT_CONFIG_GLOBAL;
+  process.env.GIT_CONFIG_GLOBAL = cfg;
+  try {
+    assert.equal(runDemo({ outDir: dir }).entries.length, 3);
+  } finally {
+    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = before;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the demo runs from a folder whose path has a space", () => {
+  const parent = mkdtempSync(join(tmpdir(), "roundtrip space-"));
+  const copy = join(parent, "with space");
+  try {
+    for (const p of ["bin", "src", "demo", "package.json"]) cpSync(join(ROOT, p), join(copy, p), { recursive: true });
+    symlinkSync(join(ROOT, "node_modules"), join(copy, "node_modules"));
+    execFileSync("node", [join(copy, "bin/roundtrip.mjs"), "demo", "--no-open"], { cwd: parent, stdio: "pipe" });
+    assert.ok(existsSync(join(parent, "work/demo/index.html")));
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+});
+
+test("schema works on a fresh clone with no config", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "roundtrip-fresh-"));
+  try {
+    const json = JSON.parse(execFileSync("node", [join(ROOT, "bin/roundtrip.mjs"), "schema"], { cwd, stdio: "pipe" }).toString());
+    assert.ok(JSON.stringify(json).includes("visible_text"));
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("a case folder without case.json gets a readable error, not a stack trace", () => {
+  const mine = mkdtempSync(join(tmpdir(), "roundtrip-mycase-"));
+  try {
+    assert.throws(() => runDemo({ outDir: join(mine, "out"), caseDir: mine }), /case\.json/);
+    let stderr = "";
+    try {
+      execFileSync("node", [join(ROOT, "bin/roundtrip.mjs"), "demo", "--no-open", "--case", mine], { cwd: mine, stdio: "pipe" });
+    } catch (e) {
+      stderr = e.stderr.toString();
+    }
+    assert.match(stderr, /case\.json/);
+    assert.doesNotMatch(stderr, /at .*\.mjs:\d+/);
+  } finally {
+    rmSync(mine, { recursive: true, force: true });
+  }
+});
+
+test("the README does not claim the demo fixes anything", () => {
+  const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /a bug that is\s+fixed/);
+  assert.doesNotMatch(readFileSync(join(ROOT, "examples/your-case/README.md"), "utf8"), /npx roundtrip/);
 });

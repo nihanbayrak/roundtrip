@@ -14,8 +14,20 @@ export function buildMap(path) {
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
 }
 
+/**
+ * A commit id, checked before it reaches git: a builds.json from someone else's
+ * case folder could otherwise pass an option such as --output=… to git.
+ */
+export function commitId(value) {
+  if (typeof value !== "string" || !/^[0-9a-f]{7,40}$/i.test(value)) {
+    throw new Error(`not a commit id: ${JSON.stringify(value)} (builds.json must map build numbers to commit hashes)`);
+  }
+  return value;
+}
+
 /** `ground()` on the tree of one commit, exported to a temporary folder and removed after. */
 export function groundAtBuild(visibleText, { repo, commit, dirs }) {
+  commitId(commit);
   const dir = mkdtempSync(join(tmpdir(), "roundtrip-build-"));
   try {
     const tar = execFileSync("git", ["-C", repo, "archive", "--format=tar", commit], { maxBuffer: 1 << 30 });

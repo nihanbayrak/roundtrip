@@ -48,12 +48,25 @@ const positional = args.slice(1).find((a, i, rest) => !a.startsWith("--") && !re
 // The demo needs no config, no key and no Apple account, so it runs before any of that is checked.
 if (command === "demo") {
   const { runDemo } = await import("../src/demo.mjs");
-  const { path, entries } = runDemo({ caseDir: flag("--case"), outDir: resolve("work/demo") });
+  let result;
+  try {
+    result = runDemo({ caseDir: flag("--case"), outDir: resolve("work/demo") });
+  } catch (err) {
+    console.error(`roundtrip demo: ${err.message}`);
+    process.exit(1);
+  }
+  const { path, entries } = result;
   console.log(`${entries.length} report(s): ${entries.map((e) => e.decision.action).join(", ")}\n${path}`);
   if (!has("--no-open")) {
     const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
     try { execFileSync(opener, [path], { stdio: "ignore" }); } catch { /* the path is printed above */ }
   }
+  process.exit(0);
+}
+
+// The card's shape needs no config either: an agent asks for it before it has one.
+if (command === "schema") {
+  console.log(JSON.stringify(z.toJSONSchema(ReportCard.strict()), null, 2));
   process.exit(0);
 }
 

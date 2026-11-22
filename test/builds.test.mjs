@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildMap, compareBuilds, groundAtBuild } from "../src/builds.mjs";
@@ -74,6 +74,17 @@ test("text still in the screen file is not flagged even when another file now ho
   });
   try {
     assert.equal(compareBuilds(seen, { repo, dirs: ["src"], testerCommit: a }).changedSinceBuild, false);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("a commit that is not a commit id is refused before git sees it", () => {
+  const { repo } = repoWith(() => {});
+  const target = join(repo, "PWNED");
+  try {
+    assert.throws(() => groundAtBuild(seen, { repo, commit: `--output=${target}`, dirs: ["src"] }), /not a commit id/);
+    assert.equal(existsSync(target), false);
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

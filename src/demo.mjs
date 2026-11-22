@@ -7,14 +7,16 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
-import { buildMap, compareBuilds } from "./builds.mjs";
+import { fileURLToPath } from "node:url";
+import { buildMap, commitId, compareBuilds } from "./builds.mjs";
 import { checkCard } from "./card.mjs";
 import { renderCase } from "./casefile.mjs";
 import { decide } from "./decide.mjs";
 import { ground } from "./ground.mjs";
 import { renderReport } from "./report.mjs";
 
-const DEMO = new URL("../demo/", import.meta.url).pathname;
+// fileURLToPath, not .pathname: a space in the path or a Windows drive letter must survive.
+const DEMO = fileURLToPath(new URL("../demo/", import.meta.url));
 const CURRENT_BUILD = "43";
 
 export function hasGit() {
@@ -40,7 +42,9 @@ function sourceLines(grounding, root) {
 /** A throwaway repository: build 41 committed, then build 43 on top. */
 function demoRepo() {
   const repo = mkdtempSync(join(tmpdir(), "roundtrip-demo-app-"));
-  const git = (...a) => execFileSync("git", ["-C", repo, ...a], { stdio: "pipe" }).toString().trim();
+  // The user's own git settings must not reach this throwaway repo: no signing, no hooks.
+  const git = (...a) =>
+    execFileSync("git", ["-C", repo, "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...a], { stdio: "pipe" }).toString().trim();
   git("init", "-q");
   git("config", "user.email", "demo@example.com");
   git("config", "user.name", "Roundtrip demo");
@@ -49,7 +53,7 @@ function demoRepo() {
     rmSync(join(repo, "app"), { recursive: true, force: true });
     cpSync(join(DEMO, "app", `build-${build}`, "app"), join(repo, "app"), { recursive: true });
     git("add", "-A");
-    git("commit", "-qm", `build ${build}`);
+    git("commit", "-q", "--no-verify", "-m", `build ${build}`);
     commits[build] = git("rev-parse", "HEAD");
   }
   writeFileSync(join(repo, "builds.json"), JSON.stringify(commits, null, 2));
@@ -67,7 +71,7 @@ function entryFor({ dir, report, card, boxes, title, fictional, root, dirs, repo
     grounding = cmp.atBuild;
     builds = { changedSinceBuild: cmp.changedSinceBuild, testerBuild: report.build, currentBuild };
     if (grounding.screenFile) {
-      buildDiff = git("diff", "--no-color", "-U1", testerCommit, "HEAD", "--", grounding.screenFile).split("\n").slice(4).join("\n");
+      buildDiff = git("diff", "--no-color", "-U1", commitId(testerCommit), "HEAD", "--", grounding.screenFile).split("\n").slice(4).join("\n");
       // Show the lines as the tester's build had them.
       tree = mkdtempSync(join(tmpdir(), "roundtrip-demo-tree-"));
       execFileSync("tar", ["-x", "-C", tree], { input: execFileSync("git", ["-C", repo, "archive", "--format=tar", testerCommit]) });
@@ -118,8 +122,10 @@ function demoEntries(gitAvailable) {
       note: `The third case (a report from an older build) needs git, which was not found.`,
     };
   }
-  const { repo, git } = demoRepo();
+  let made;
   try {
+    made = demoRepo();
+    const { repo, git } = made;
     const map = buildMap(join(repo, "builds.json"));
     return {
       entries: cases.map((c) =>
@@ -127,14 +133,21 @@ function demoEntries(gitAvailable) {
       ),
     };
   } finally {
-    rmSync(repo, { recursive: true, force: true });
+    if (made) rmSync(made.repo, { recursive: true, force: true });
   }
 }
 
 /** A visitor's own case: case.json, card.json, screenshot.png; boxes.json and builds.json optional. */
 function ownEntries(caseDir) {
   const dir = resolve(caseDir);
+  for (const f of ["case.json", "card.json"]) {
+    if (!existsSync(join(dir, f))) throw new Error(`${f} is missing from ${dir} (see examples/your-case/README.md)`);
+  }
   const spec = readJson(join(dir, "case.json"));
+  if (typeof spec.app !== "string") throw new Error(`case.json needs "app": the path to your app's source`);
+  if (spec.dirs !== undefined && !(Array.isArray(spec.dirs) && spec.dirs.every((d) => typeof d === "string"))) {
+    throw new Error(`case.json "dirs" must be a list of folder names`);
+  }
   const root = isAbsolute(spec.app) ? spec.app : resolve(dir, spec.app);
   const report = { comment: spec.comment ?? "", build: spec.build, device: spec.device, os: spec.os };
   const map = buildMap(join(dir, "builds.json"));

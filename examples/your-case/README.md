@@ -5,7 +5,7 @@ Put three files in a folder (this one is fine):
 | File | What it is |
 |---|---|
 | `screenshot.png` | The tester's screenshot. |
-| `card.json` | The report card: what the screenshot shows, in Roundtrip's fixed shape. Run `npx roundtrip schema` for the shape, then have your coding agent fill it in while looking at the screenshot, or write it by hand. |
+| `card.json` | The report card: what the screenshot shows, in Roundtrip's fixed shape. Run `node bin/roundtrip.mjs schema` for the shape, then have your coding agent fill it in while looking at the screenshot, or write it by hand. |
 | `case.json` | Copy `case.example.json`: the tester's words, `app` (your app's source root, relative to this folder or absolute) and `dirs` (the source folders to search). |
 
 Then:
