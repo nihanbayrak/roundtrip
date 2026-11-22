@@ -5,7 +5,9 @@
 const FIXABLE = new Set(["bug", "wrong_or_missing_data"]);
 const OWNER_DECIDES = new Set(["design_opinion", "feature_request"]);
 
-export function decide({ kind, card, grounding, hasLog }) {
+// `builds`, when given, says whether the screen the tester saw has changed since
+// their build; `grounding` is then the grounding at that build.
+export function decide({ kind, card, grounding, hasLog, builds }) {
   if (kind === "crash") {
     return hasLog
       ? { action: "fix", reasons: ["a crash with a log to work from"] }
@@ -25,6 +27,9 @@ export function decide({ kind, card, grounding, hasLog }) {
   if (card.confidence === "low") reasons.push("the reading is low-confidence");
   if (card.evidence === "neither") reasons.push("neither the screenshot nor the comment shows the problem");
   if (!grounding?.grounded) reasons.push("the screen's text was not found in the code");
+  if (builds?.changedSinceBuild) {
+    reasons.push(`the screen has changed since build ${builds.testerBuild}; check build ${builds.currentBuild} first`);
+  }
   if (reasons.length) return { action: "ask-human", reasons };
   return { action: "fix", reasons: [`${card.kind.replaceAll("_", " ")}, ${card.confidence} confidence, screen found in the code`] };
 }

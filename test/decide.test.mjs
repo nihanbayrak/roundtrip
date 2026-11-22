@@ -67,3 +67,21 @@ test("a crash with a log is fixed from the log", () => {
 test("a crash without a log goes to a person", () => {
   assert.equal(decide({ kind: "crash", hasLog: false }).action, "ask-human");
 });
+
+const changed = { changedSinceBuild: true, testerBuild: "41", currentBuild: "43" };
+
+test("a fixable report whose screen changed since the tester's build goes to a person", () => {
+  const d = decide({ kind: "screenshot", card: card(), grounding: grounded, builds: changed });
+  assert.equal(d.action, "ask-human");
+  assert.ok(d.reasons.includes("the screen has changed since build 41; check build 43 first"));
+});
+
+test("an unchanged screen at the tester's build is still fixed", () => {
+  const d = decide({ kind: "screenshot", card: card(), grounding: grounded, builds: { ...changed, changedSinceBuild: false } });
+  assert.equal(d.action, "fix");
+});
+
+test("a feature request is the owner's call whatever the build", () => {
+  const d = decide({ kind: "screenshot", card: card({ kind: "feature_request" }), grounding: grounded, builds: changed });
+  assert.equal(d.action, "product-decision");
+});
