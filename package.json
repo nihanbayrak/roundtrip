@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "demo": "node bin/roundtrip.mjs demo"
+    "demo": "node bin/roundtrip.mjs demo",
+    "demo:verification": "node demo/verification.mjs"
   },
   "engines": {
     "node": ">=20"

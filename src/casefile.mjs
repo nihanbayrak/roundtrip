@@ -44,6 +44,12 @@ export function renderCase(c) {
     out.push("", "## Decision", "", `**${ACTION[c.decision.action] ?? c.decision.action}** — ${c.decision.reasons.join("; ")}.`);
   }
   out.push("", "## Outcome", "");
+  if (c.verification) {
+    out.push(`- Verification: ${c.verification.reason} (${c.verification.attempts.length} attempt(s))`);
+    for (const a of c.verification.attempts) {
+      out.push(`- Attempt ${a.number}, build ${a.build}, commit \`${a.commit}\`: ${a.passed ? "passed" : a.failures.map((f) => f.message).join("; ")}`);
+    }
+  }
   if (c.fix) {
     out.push(`- Cause: ${c.fix.cause}`);
     out.push(`- Fix: commit \`${c.fix.commit}\`${c.fix.build ? `, first shipped in build ${c.fix.build}` : ""}`);

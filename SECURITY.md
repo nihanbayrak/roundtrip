@@ -28,7 +28,12 @@ ship builds. That is the risk this project is designed around.
    fixed and what goes to a person ([src/decide.mjs](src/decide.mjs)).
 6. **Fixes pass your own tests.** The fixing agent works under your test suite;
    the unattended workflow allows one build a day, TestFlight only, and never
-   touches the App Store version.
+   touches the App Store version. Recording a fix now requires acceptance,
+   regression and build attestations for the exact commit/build; repeated
+   failures stop the loop. Publishing a fixed note refuses mismatched or absent
+   verification. Receipts must come from trusted CI/reviewers: JSON validation
+   does not verify artifact authenticity or prove that tests ran. See
+   [verification](docs/VERIFICATION.md) for the boundary and retry semantics.
 7. **Keys stay outside the repository.** App Store Connect keys live in
    `~/.appstoreconnect/`, the Telegram token in `~/.config/roundtrip/`, readable
    only by you. Roundtrip asks Apple only for the fields it keeps, so testers'

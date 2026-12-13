@@ -117,14 +117,22 @@ the pipeline trusts.
 separation is weaker on that path. Use the API reader when testers are not
 people you know.
 
-## 9. A fix is recorded only with a commit and a cause
+## 9. A fix is recorded only with a cause and matching verification
 
-**Chosen.** `roundtrip fixed` refuses to run without `--commit` and `--cause`.
+**Chosen.** `roundtrip fixed` requires a full commit SHA, cause, build id and a
+verification receipt. The receipt must contain successful build, acceptance and
+regression checks for the same case/commit/build. Acceptance criteria are pinned
+on the first attempt, include a behavior check and cannot be weakened on retry.
+Repeated failures or the attempt budget stop the loop. Publishing a tester note
+also checks the verified build.
 
 **Why.** "Fixed" with no explanation is how the same bug comes back. The cause
 goes into the case file and the tester's note comes from that record.
 
-**Cost.** One more thing the fixing agent has to write.
+**Cost.** A trusted runner or reviewer must produce the evidence. The gate checks
+completeness and consistency; it does not prove that the claimed tests ran or
+authenticate their artifacts. A coding agent fabricating its own passing
+receipt would defeat it. See [VERIFICATION.md](VERIFICATION.md).
 
 ## What it deliberately does not do
 
