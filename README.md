@@ -117,7 +117,7 @@ npx roundtrip intake          # fetch new crash and screenshot feedback
 npx roundtrip read            # read, locate, decide
 npx roundtrip list            # where every report stands
 npx roundtrip notify          # message the owner about reports waiting on a person
-npx roundtrip fixed <id> --commit <hash> --cause "<why it happened>"
+npx roundtrip fixed <id> --commit <full-hash> --cause "<why>" --build 12 --criteria criteria.json --evidence evidence.json
 npx roundtrip case            # write the case files
 npx roundtrip note --build 12           # preview the tester note
 npx roundtrip note --build 12 --write   # publish it to TestFlight
@@ -129,7 +129,14 @@ npx roundtrip note --build 12 --write   # publish it to TestFlight
 - **Agent**: `roundtrip read <id> --card card.json`, where a coding agent that
   looked at the screenshot wrote the card. No API key.
 
-The fix itself is done by your coding agent, under your own tests.
+The fix itself is done by your coding agent, under your own tests. Before a fix
+is recorded, a local [verification gate](docs/VERIFICATION.md) requires
+acceptance, regression and successful-build evidence tied to the exact commit
+and build. Screenshot-only behavior checks fail. Repeated failures or an
+exhausted attempt budget send the case to a person. Publishing a tester note
+also checks that the evidence belongs to that build. Try the synthetic gate
+demo with `npm run demo:verification`; it builds and uploads nothing.
+
 [workflows/claude-code.md](workflows/claude-code.md) is a prompt for running the
 whole loop unattended, with the limits that make that reasonable: tests must
 pass, one build a day, TestFlight only, never the App Store version.
@@ -148,8 +155,11 @@ repository: ids in `~/.appstoreconnect/<app>.json`, the `.p8` in
 
 - Proven on real data: intake from Apple, grounding against a real codebase, the
   decision policy, case files, composing the tester note.
-- Covered by tests only (94 tests in all): the API reader's request and its refusal
-  and bad-answer paths; publishing the tester note; sending the Telegram message.
+- Covered by automated tests: the API reader's request and its refusal and
+  bad-answer paths; publishing the tester note; sending the Telegram message;
+  verification receipt checks, retry stops and the CLI publication gate.
+- Verification receipts are attestations from your own runner/reviewer. Artifact
+  authenticity and execution are not established by accepting a JSON file.
 - Not run yet: a live API read, a published note, a Telegram message actually
   delivered, and an unattended fix that starts from Roundtrip's own decision.
 - Apple only returns feedback a tester chose to send. A crash nobody shared is

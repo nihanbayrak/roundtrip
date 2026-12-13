@@ -9,6 +9,9 @@
   ],
   "stateDir": ".roundtrip",
   "casesDir": "cases",
+  "verification": {
+    "maxAttempts": 3
+  },
   "notify": {
     "on": [
       "product-decision",

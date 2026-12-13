@@ -9,7 +9,7 @@
 //   roundtrip read [id]              read screenshots, locate the screen, decide
 //   roundtrip read <id> --card f.json  same, with a card an agent wrote (no API key)
 //   roundtrip list                   every case and where it stands
-//   roundtrip fixed <id> --commit <hash> --cause "<why it happened>" [--build N] [--guard "<test>"]
+//   roundtrip fixed <id> --commit <full hash> --cause "<why>" --build N --criteria criteria.json --evidence evidence.json
 //   roundtrip case [id]              write the readable case file(s)
 //   roundtrip note --build N         show the "What to Test" note for build N
 //   roundtrip note --build N --write publish it to TestFlight
@@ -38,6 +38,7 @@ import { findOriginal } from "../src/group.mjs";
 import { issueBody, issueTitle } from "../src/issue.mjs";
 import { composeMessage, findChat, loadTelegram, sendTelegram, shouldNotify } from "../src/notify.mjs";
 import { understand } from "../src/understand.mjs";
+import { assertPublishable, verifyFix } from "../src/verify.mjs";
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -207,13 +208,43 @@ function fixed() {
   const c = load(positional);
   const commit = flag("--commit");
   const cause = flag("--cause");
-  if (!commit || !cause) throw new Error("fixed needs --commit and --cause: a fix nobody can explain is not recorded as one.");
-  c.fix = { commit, cause, build: flag("--build") ?? null, guard: flag("--guard") ?? null };
+  const build = flag("--build");
+  const evidenceFile = flag("--evidence");
+  if (!commit || !cause?.trim() || !build || !evidenceFile) {
+    throw new Error("fixed needs --commit (full hash), --cause, --build and --evidence; see docs/VERIFICATION.md.");
+  }
+  if (c.decision?.action !== "fix" || !["fix", "fixed"].includes(c.status) || c.announcedIn) {
+    throw new Error("Only an unannounced case triaged for a fix can be verified; stopped cases need a person.");
+  }
+  if (c.status === "fixed" && c.verification?.accepted) {
+    if (c.fix.commit === commit && c.fix.build === build) return console.log(`${c.id} is already verified and recorded in build ${build}.`);
+    throw new Error("This case already has a verified fix; a person must review a new repair loop.");
+  }
+  const criteria = flag("--criteria")
+    ? JSON.parse(readFileSync(flag("--criteria"), "utf8")) : c.verification?.criteria;
+  const verification = verifyFix({
+    caseId: c.id, commit, build, criteria,
+    report: JSON.parse(readFileSync(evidenceFile, "utf8")),
+    previous: c.verification?.attempts ?? [],
+    maxAttempts: config.verification?.maxAttempts ?? 3,
+  });
+  c.verification = verification;
+  if (!verification.accepted) {
+    c.status = verification.stopped ? "ask-human" : "fix";
+    if (verification.stopped) {
+      c.triageDecision ??= c.decision;
+      c.decision = { action: "ask-human", reasons: [verification.reason, ...verification.attempts.at(-1).failures.map((f) => f.message)] };
+    }
+    delete c.fix;
+    save(c);
+    throw new Error(`${c.id}: ${verification.reason}. ${verification.attempts.at(-1)?.failures.map((f) => f.message).join("; ") ?? ""}`);
+  }
+  c.fix = { commit, cause, build, guard: flag("--guard") ?? null };
   c.status = "fixed";
   save(c);
   // Every report of the same problem is fixed by the same commit.
   const repeats = all().filter((d) => d.duplicateOf === c.id && d.status !== "fixed");
-  for (const d of repeats) save({ ...d, fix: { ...c.fix, via: c.id }, status: "fixed" });
+  for (const d of repeats) save({ ...d, fix: { ...c.fix, via: c.id }, verification: c.verification, status: "fixed" });
   console.log(`${c.id} recorded as fixed in ${commit}${repeats.length ? `, with ${repeats.length} report(s) of the same problem` : ""}.`);
 }
 
@@ -234,6 +265,9 @@ async function note() {
   if (!text) return console.log("Nothing fixed is waiting to be announced.");
   console.log(text);
   if (!has("--write")) return console.log(`\n(dry run — add --write to publish this as build ${build}'s "What to Test")`);
+  // Validate before credentials or any network call. Legacy records without
+  // evidence can be previewed, but cannot claim a verified fix to testers.
+  assertPublishable(pending, build);
   const api = asc();
   const locales = await publishWhatToTest(api, await appId(api, config.bundleId), build, text);
   for (const c of pending) save({ ...c, announcedIn: build });
